@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="新增保固">
+<title>新增保固登記</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f0ede8;color:#1a1a1a;min-height:100vh;padding-bottom:40px}
+.header{background:#c41e1e;color:#fff;padding:16px 18px}
+.header h1{font-size:20px;font-weight:700}
+.header p{font-size:12px;opacity:.8;margin-top:3px}
+.main{padding:14px;max-width:520px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:13px;color:#777;margin-bottom:5px;font-weight:500}
+.field label b{color:#c41e1e}
+.row{display:flex;gap:8px}
+input[type=text],input[type=tel],input[type=date]{width:100%;padding:13px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none;background:#fff;min-height:48px}
+input:focus{border-color:#c41e1e}
+.upper{text-transform:uppercase}
+.chip{flex:none;padding:0 14px;min-height:48px;border:1.5px solid #e0e0e0;border-radius:10px;background:#faf8f6;font-size:15px;font-weight:600;color:#555;cursor:pointer}
+.chip:active{background:#eee}
+.submit{width:100%;padding:16px;background:#c41e1e;color:#fff;border:none;border-radius:12px;font-size:18px;font-weight:700;cursor:pointer;margin-top:4px}
+.submit:disabled{opacity:.55}
+.link-btn{display:block;width:100%;margin-top:10px;padding:12px;background:#efefef;color:#555;border:none;border-radius:10px;font-size:15px;cursor:pointer}
+.msg{display:none;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:15px;line-height:1.5}
+.msg.ok{display:block;background:#e4f8ec;color:#187a38}
+.msg.err{display:block;background:#fde8e8;color:#b01818}
+.msg.warn{display:block;background:#fff4dc;color:#8a5a00}
+.msg button{margin-top:8px;padding:9px 14px;border:none;border-radius:8px;background:#8a5a00;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.recent-title{font-size:14px;font-weight:700;color:#555;margin:6px 2px 8px}
+.recent-item{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:7px;font-size:13px;color:#555;line-height:1.5;border-left:4px solid #22a855;word-break:break-all}
+.recent-item b{color:#222}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>➕ 新增保固登記</h1>
+  <p id="target">資料會直接寫進「2026保固登記」本月分頁</p>
+</div>
+<div class="main">
+  <div id="msg" class="msg"></div>
+
+  <form class="card" id="form" autocomplete="off">
+    <div class="field">
+      <label>購買人 <b>*</b></label>
+      <div class="row">
+        <input type="text" id="name" placeholder="客戶或公司名稱" autocomplete="off">
+        <button type="button" class="chip" onclick="setVal('name','蝦皮')">蝦皮</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>聯絡電話</label>
+      <input type="tel" id="phone" placeholder="選填" inputmode="tel" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>購買日期 <b>*</b></label>
+      <input type="date" id="date">
+    </div>
+    <div class="field">
+      <label>購買機型 <b>*</b></label>
+      <input type="text" id="product" class="upper" placeholder="例如 M18 FHZ" autocapitalize="characters" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>機身序號</label>
+      <input type="text" id="serial" class="upper" placeholder="例如 AF01X8004 B 00663 M2025" autocapitalize="characters" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>金額</label>
+      <div class="row">
+        <input type="text" id="amount" placeholder="例如 5000" inputmode="numeric" autocomplete="off">
+        <button type="button" class="chip" onclick="setVal('amount','保固')">保固</button>
+      </div>
+    </div>
+    <button type="submit" class="submit" id="submitBtn">送出</button>
+    <button type="button" class="link-btn" onclick="newCustomer()">換客戶（全部清空）</button>
+  </form>
+
+  <div id="recentBox" style="display:none">
+    <div class="recent-title">剛剛新增的</div>
+    <div id="recent"></div>
+  </div>
+</div>
+
+<script>
+var APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbyUxgFR52w-pF6boQE2liE5doMJleN3uwvokG2k0qWPHURFLpwVsaiJw2uI7clSAWdZ6w/exec';
+var SECRET_KEY='wenchang2024';
+var sending=false, pendingForce=false;
+
+function $(id){return document.getElementById(id)}
+function setVal(id,v){$(id).value=v;$(id).focus()}
+function pad(n){return n<10?'0'+n:''+n}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function showMsg(type,html){var m=$('msg');m.className='msg '+type;m.innerHTML=html;window.scrollTo(0,0)}
+function clearMsg(){var m=$('msg');m.className='msg';m.innerHTML=''}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+$('date').value=todayStr();
+
+function newCustomer(){
+  $('name').value='';$('phone').value='';$('product').value='';$('serial').value='';$('amount').value='';
+  $('date').value=todayStr();
+  clearMsg();$('name').focus();
+}
+
+function addRecent(r,seq){
+  $('recentBox').style.display='block';
+  var d=document.createElement('div');d.className='recent-item';
+  d.innerHTML='第 <b>'+esc(seq)+'</b> 筆｜<b>'+esc(r.name)+'</b>｜'+esc(r.product.toUpperCase())
+    +(r.serial?'｜'+esc(r.serial.toUpperCase()):'')+(r.amount?'｜'+esc(r.amount):'');
+  var box=$('recent');box.insertBefore(d,box.firstChild);
+  while(box.children.length>8)box.removeChild(box.lastChild);
+}
+
+function send(force){
+  if(sending)return;
+  var rec={
+    name:$('name').value.trim(),
+    phone:$('phone').value.trim(),
+    date:$('date').value.replace(/-/g,''),
+    product:$('product').value.trim(),
+    serial:$('serial').value.trim(),
+    amount:$('amount').value.trim()
+  };
+  if(!rec.name){showMsg('err','請填「購買人」');$('name').focus();return}
+  if(!rec.date){showMsg('err','請選「購買日期」');return}
+  if(!rec.product){showMsg('err','請填「購買機型」');$('product').focus();return}
+
+  sending=true;
+  var btn=$('submitBtn');btn.disabled=true;btn.textContent='送出中...';
+  clearMsg();
+  var params=new URLSearchParams({key:SECRET_KEY,action:'add',name:rec.name,phone:rec.phone,date:rec.date,
+    product:rec.product,serial:rec.serial,amount:rec.amount});
+  if(force)params.set('force','1');
+
+  fetch(APPS_SCRIPT_URL+'?'+params.toString())
+    .then(function(res){return res.json()})
+    .then(function(data){
+      if(data.success){
+        showMsg('ok','✅ 已新增第 '+esc(data.seq)+' 筆（'+esc(rec.product.toUpperCase())+'）<br>同一個客戶可以直接輸入下一台');
+        addRecent(rec,data.seq);
+        // 保留客戶、電話、日期；清掉這台的資料，方便連續輸入
+        $('product').value='';$('serial').value='';$('amount').value='';
+        $('product').focus();
+      }else if(data.duplicate){
+        showMsg('warn','⚠️ '+esc(data.error)+'<br>如果確定要再登記一次：<br><button type="button" onclick="send(true)">仍要新增</button>');
+      }else{
+        showMsg('err','沒有成功：'+esc(data.error||'未知錯誤'));
+      }
+    })
+    .catch(function(){
+      showMsg('err','網路不穩，這一筆可能有送出、也可能沒有。<br>請先看下面「剛剛新增的」，沒看到再按一次「送出」。');
+    })
+    .then(function(){sending=false;btn.disabled=false;btn.textContent='送出'});
+}
+
+$('form').addEventListener('submit',function(e){e.preventDefault();send(false)});
+</script>
+</body>
+</html>
