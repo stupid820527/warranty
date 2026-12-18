@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ff8fa3">
+<meta name="app-version" content="20261218b">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="新增保固">
@@ -81,6 +85,18 @@ input:focus{border-color:var(--coral);box-shadow:0 0 0 4px rgba(255,107,129,.16)
 .recent-item{background:#fff;border:2px solid var(--line);border-radius:18px;padding:11px 14px;margin-bottom:9px;font-size:14px;color:#6d5a5a;line-height:1.55;word-break:break-all;box-shadow:0 3px 0 var(--peach)}
 .recent-item b{color:var(--ink);font-weight:400;background:#ffeef2;padding:1px 7px;border-radius:999px}
 
+
+.edit-bar{display:none;align-items:center;justify-content:space-between;gap:8px;background:var(--butter);color:var(--butter-ink);border-radius:18px;padding:10px 14px;margin-bottom:16px;font-size:15px;box-shadow:0 3px 0 #ffe29a}
+.edit-bar.show{display:flex}
+.edit-bar button{flex:none;padding:8px 14px;border:none;border-radius:999px;background:#fff;color:var(--butter-ink);font-size:14px;font-family:inherit;cursor:pointer;box-shadow:0 2px 0 #ecd58b}
+.ri-text{margin-bottom:8px}
+.ri-btns{display:flex;gap:8px}
+.mini{padding:8px 14px;border:2px solid #ffc9d4;border-radius:999px;background:#ffeef2;color:var(--coral-d);font-size:14px;font-family:inherit;cursor:pointer}
+.mini:active{transform:scale(.95)}
+.mini.danger{border-color:#e9d3cc;background:#fff;color:#8b6f6a}
+.mini.armed{background:var(--coral);border-color:var(--coral-d);color:#fff}
+.mini:disabled{opacity:.5}
+
 /* 掃描畫面 */
 #scanner{display:none;position:fixed;inset:0;background:#2b2226;z-index:100;flex-direction:column}
 #scanner.open{display:flex}
@@ -118,6 +134,7 @@ input:focus{border-color:var(--coral);box-shadow:0 0 0 4px rgba(255,107,129,.16)
   <div id="msg" class="msg"></div>
 
   <form class="card" id="form" autocomplete="off">
+    <div class="edit-bar" id="editBar"><span>✏️ 正在修改第 <b id="editSeq"></b> 筆</span><button type="button" onclick="cancelEdit()">取消修改</button></div>
     <button type="button" class="scan-btn" id="scanBtn" onclick="openScanner()"><span class="cam">📷</span> 掃描標籤，自動填機型＋序號</button>
     <div class="scan-hint">掃不到也沒關係，下面可以自己打 ✍️<br>英文會自動變大寫 🔠</div>
 
@@ -156,7 +173,7 @@ input:focus{border-color:var(--coral);box-shadow:0 0 0 4px rgba(255,107,129,.16)
   </form>
 
   <div id="recentBox" style="display:none">
-    <div class="recent-title">🧾 剛剛新增的</div>
+    <div class="recent-title">🧾 今天新增的（輸入錯了可以修改或撤回）</div>
     <div id="recent"></div>
   </div>
 </div>
@@ -176,6 +193,21 @@ input:focus{border-color:var(--coral);box-shadow:0 0 0 4px rgba(255,107,129,.16)
 
 <script src="jsQR.js"></script>
 <script>
+// ── 開頁自動檢查有沒有新版，有就強制更新 ───────────
+(function(){
+  try{
+    var cur=document.querySelector('meta[name="app-version"]').content;
+    fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.text()})
+      .then(function(t){
+        var m=t.match(/<meta name="app-version" content="([^"]+)"/);
+        if(!m||m[1]===cur)return;
+        var k='wc_reloaded_'+m[1];
+        try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
+        location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));
+      }).catch(function(){});
+  }catch(e){}
+})();
 var APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbyUxgFR52w-pF6boQE2liE5doMJleN3uwvokG2k0qWPHURFLpwVsaiJw2uI7clSAWdZ6w/exec';
 var SECRET_KEY='wenchang2024';
 var sending=false;
@@ -231,19 +263,68 @@ function confetti(fromEl){
   }
 }
 
-function newCustomer(){
+// ── 今天新增的紀錄（只存當天，隔天自動清掉，資料量永遠很小）──
+var STORE_KEY='wc_today_v1', MAX_ITEMS=40;
+var editing=null;
+function todayKey(){var d=new Date();return ''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())}
+function loadToday(){
+  try{
+    var o=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+    if(o&&o.d===todayKey()&&Array.isArray(o.items))return o.items;
+  }catch(e){}
+  return [];
+}
+function saveToday(){
+  if(todayItems.length>MAX_ITEMS)todayItems.length=MAX_ITEMS;
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({d:todayKey(),items:todayItems}))}catch(e){}
+}
+var todayItems=loadToday();
+saveToday();   // 順便把昨天以前的清掉
+
+function renderToday(){
+  var box=$('recent');box.innerHTML='';
+  $('recentBox').style.display=todayItems.length?'block':'none';
+  todayItems.forEach(function(it,i){
+    var d=document.createElement('div');d.className='recent-item';
+    d.innerHTML='<div class="ri-text">✅ 第 <b>'+esc(it.seq)+'</b> 筆｜<b>'+esc(it.name)+'</b>｜'+esc(it.product)
+      +(it.serial?'｜'+esc(it.serial):'')+(it.amount?'｜'+esc(it.amount):'')+'</div>'
+      +'<div class="ri-btns"><button type="button" class="mini" data-act="edit" data-i="'+i+'">✏️ 修改</button>'
+      +'<button type="button" class="mini danger" data-act="undo" data-i="'+i+'">↩️ 撤回</button></div>';
+    box.appendChild(d);
+  });
+}
+renderToday();
+
+function submitLabel(){return editing?'儲存修改 💾':'送出 🚀'}
+function clearForm(){
   $('name').value='';$('phone').value='';$('product').value='';$('serial').value='';$('amount').value='';
   $('date').value=todayStr();
-  clearMsg();$('name').focus();
+}
+function cancelEdit(){
+  editing=null;$('editBar').classList.remove('show');$('submitBtn').textContent=submitLabel();
+  clearForm();clearMsg();
+}
+function newCustomer(){
+  editing=null;$('editBar').classList.remove('show');$('submitBtn').textContent=submitLabel();
+  clearForm();clearMsg();$('name').focus();
+}
+function startEdit(it){
+  editing=it;
+  $('name').value=it.name||'';$('phone').value=it.phone||'';
+  var d=String(it.date||'');$('date').value=d.length===8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8):todayStr();
+  $('product').value=it.product||'';$('serial').value=it.serial||'';$('amount').value=it.amount||'';
+  $('editSeq').textContent=it.seq;$('editBar').classList.add('show');
+  $('submitBtn').textContent=submitLabel();
+  clearMsg();window.scrollTo(0,0);
 }
 
-function addRecent(r,seq){
-  $('recentBox').style.display='block';
-  var d=document.createElement('div');d.className='recent-item';
-  d.innerHTML='✅ 第 <b>'+esc(seq)+'</b> 筆｜<b>'+esc(r.name)+'</b>｜'+esc(r.product)
-    +(r.serial?'｜'+esc(r.serial):'')+(r.amount?'｜'+esc(r.amount):'');
-  var box=$('recent');box.insertBefore(d,box.firstChild);
-  while(box.children.length>8)box.removeChild(box.lastChild);
+function callServer(params){
+  return fetch(APPS_SCRIPT_URL+'?'+new URLSearchParams(params).toString()).then(function(res){return res.json()});
+}
+function serverErr(data){
+  var e=data&&data.error||'未知錯誤';
+  if(/未知的 action/.test(e))return '🔧 後台程式還是舊版，這個功能要請雅涵重新部署 Apps Script';
+  return e;
 }
 
 function send(force){
@@ -261,34 +342,74 @@ function send(force){
   if(!rec.date){showMsg('err','😵 還沒選「購買日期」喔');return}
   if(!rec.product){showMsg('err','😵 還沒填「購買機型」喔');$('product').focus();return}
 
+  var target=editing;
   sending=true;
-  var btn=$('submitBtn');btn.disabled=true;btn.textContent='送出中⋯ 🚀';
+  var btn=$('submitBtn');btn.disabled=true;btn.textContent=target?'儲存中⋯ 💾':'送出中⋯ 🚀';
   clearMsg();
-  var params=new URLSearchParams({key:SECRET_KEY,action:'add',name:rec.name,phone:rec.phone,date:rec.date,
-    product:rec.product,serial:rec.serial,amount:rec.amount});
-  if(force)params.set('force','1');
+  var params={key:SECRET_KEY,action:target?'edit':'add',name:rec.name,phone:rec.phone,date:rec.date,
+    product:rec.product,serial:rec.serial,amount:rec.amount};
+  if(target){params.tab=target.tab;params.row=target.row;
+    params.o_name=target.name;params.o_product=target.product;params.o_serial=target.serial}
+  if(force)params.force='1';
 
-  fetch(APPS_SCRIPT_URL+'?'+params.toString())
-    .then(function(res){return res.json()})
+  callServer(params)
     .then(function(data){
       if(data.success){
-        showMsg('ok','🎉 登記好囉！第 '+esc(data.seq)+' 筆（'+esc(rec.product)+'）<br>同一個客戶可以直接輸入下一台～');
-        confetti($('msg'));   // 從頂端的成功訊息撒花（送出後頁面會回到最上面）
-        addRecent(rec,data.seq);
-        // 保留客戶、電話、日期；清掉這台的資料，方便連續輸入
-        $('product').value='';$('serial').value='';$('amount').value='';
-        $('product').focus();
+        if(target){
+          for(var k in rec)target[k]=rec[k];
+          saveToday();renderToday();
+          showMsg('ok','💾 第 '+esc(target.seq)+' 筆已修改好囉！');
+          confetti($('msg'));
+          editing=null;$('editBar').classList.remove('show');clearForm();
+        }else{
+          var it={tab:data.tab,row:data.row,seq:data.seq};for(var k2 in rec)it[k2]=rec[k2];
+          todayItems.unshift(it);saveToday();renderToday();
+          showMsg('ok','🎉 登記好囉！第 '+esc(data.seq)+' 筆（'+esc(rec.product)+'）<br>同一個客戶可以直接輸入下一台～');
+          confetti($('msg'));
+          // 保留客戶、電話、日期；清掉這台的資料，方便連續輸入
+          $('product').value='';$('serial').value='';$('amount').value='';
+          $('product').focus();
+        }
       }else if(data.duplicate){
-        showMsg('warn','⚠️ '+esc(data.error)+'<br>如果確定要再登記一次：<br><button type="button" onclick="send(true)">仍要新增</button>');
+        showMsg('warn','⚠️ '+esc(data.error)+'<br>如果確定要'+(target?'儲存':'再登記一次')+'：<br><button type="button" onclick="send(true)">'+(target?'仍要儲存':'仍要新增')+'</button>');
       }else{
-        showMsg('err','😵 沒有成功：'+esc(data.error||'未知錯誤'));
+        showMsg('err','😵 沒有成功：'+esc(serverErr(data)));
       }
     })
     .catch(function(){
-      showMsg('err','📶 網路不穩，這一筆可能有送出、也可能沒有。<br>請先看下面「剛剛新增的」，沒看到再按一次「送出」。');
+      showMsg('err','📶 網路不穩，這一筆可能有送出、也可能沒有。<br>請先看下面「今天新增的」，沒看到再按一次「送出」。');
     })
-    .then(function(){sending=false;btn.disabled=false;btn.textContent='送出 🚀'});
+    .then(function(){sending=false;btn.disabled=false;btn.textContent=submitLabel()});
 }
+
+// 撤回：按一次變成「確定撤回？」，3.5 秒內再按一次才真的撤回
+function undoItem(it,btn){
+  if(sending)return;
+  sending=true;btn.disabled=true;btn.textContent='撤回中⋯';
+  callServer({key:SECRET_KEY,action:'undo',tab:it.tab,row:it.row,o_name:it.name,o_product:it.product,o_serial:it.serial})
+    .then(function(data){
+      if(data.success){
+        var i=todayItems.indexOf(it);if(i>=0)todayItems.splice(i,1);
+        saveToday();
+        if(editing===it){editing=null;$('editBar').classList.remove('show');clearForm();$('submitBtn').textContent=submitLabel()}
+        renderToday();
+        showMsg('ok','↩️ 已撤回第 '+esc(it.seq)+' 筆（'+esc(it.product)+'），登記表那一列已清空');
+      }else{
+        showMsg('err','😵 沒有撤回：'+esc(serverErr(data)));
+        renderToday();
+      }
+    })
+    .catch(function(){showMsg('err','📶 網路不穩，不確定有沒有撤回成功，請到登記表確認');renderToday()})
+    .then(function(){sending=false});
+}
+$('recent').addEventListener('click',function(e){
+  var btn=e.target.closest('button[data-act]');if(!btn)return;
+  var it=todayItems[parseInt(btn.getAttribute('data-i'),10)];if(!it)return;
+  if(btn.getAttribute('data-act')==='edit'){startEdit(it);return}
+  if(btn.classList.contains('armed')){undoItem(it,btn);return}
+  btn.classList.add('armed');btn.textContent='確定撤回？';
+  setTimeout(function(){if(btn.isConnected&&btn.classList.contains('armed')){btn.classList.remove('armed');btn.textContent='↩️ 撤回'}},3500);
+});
 
 $('form').addEventListener('submit',function(e){e.preventDefault();send(false)});
 

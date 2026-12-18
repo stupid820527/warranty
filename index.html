@@ -3,7 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="app-version" content="20261218b">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>文菖五金 保固查詢</title>
+<script>
+// 開頁自動檢查有沒有新版，有就強制更新
+(function(){try{
+  var cur=document.querySelector('meta[name="app-version"]').content;
+  fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+    var m=t.match(/<meta name="app-version" content="([^"]+)"/);
+    if(!m||m[1]===cur)return;
+    var k='wc_reloaded_'+m[1];
+    try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));
+  }).catch(function(){});
+}catch(e){}})();
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f0ede8;color:#1a1a1a;min-height:100vh}
