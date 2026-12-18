@@ -2,100 +2,161 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ff8fa3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="新增保固">
 <title>新增保固登記</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f0ede8;color:#1a1a1a;min-height:100vh;padding-bottom:40px}
-.header{background:#c41e1e;color:#fff;padding:16px 18px}
-.header h1{font-size:20px;font-weight:700}
-.header p{font-size:12px;opacity:.8;margin-top:3px}
-.main{padding:14px;max-width:520px;margin:0 auto}
-.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
-.field{margin-bottom:14px}
-.field:last-child{margin-bottom:0}
-.field label{display:block;font-size:13px;color:#777;margin-bottom:5px;font-weight:500}
-.field label b{color:#c41e1e}
+:root{
+  --bg:#fff6ef; --dot:#ffe3d6; --ink:#4a3b3b; --muted:#a08c8c;
+  --coral:#ff6b81; --coral-d:#e04862; --pink:#ff8fa3;
+  --peach:#ffd9c9; --field:#fffaf6; --line:#ffe0d3;
+  --mint:#d9f5e6; --mint-ink:#1f7a53;
+  --butter:#fff1c9; --butter-ink:#7a5a00;
+  --rose:#ffe3e8; --rose-ink:#c2304a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Huninn',-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  background:var(--bg) radial-gradient(var(--dot) 1.6px,transparent 1.6px) 0 0/20px 20px;
+  color:var(--ink);min-height:100vh;padding-bottom:48px;
+}
+.header{
+  background:linear-gradient(135deg,var(--coral),var(--pink));color:#fff;
+  padding:calc(18px + env(safe-area-inset-top,0px)) 18px 26px;
+  border-radius:0 0 30px 30px;box-shadow:0 6px 0 #ffc2cd;
+}
+.header-top{display:flex;align-items:center;gap:12px}
+.mascot{flex:none;width:58px;height:58px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 3px 0 rgba(0,0,0,.08);animation:bob 3s ease-in-out infinite}
+.bubble{position:relative;background:#fff;color:var(--ink);padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.4;box-shadow:0 3px 0 rgba(0,0,0,.06)}
+.bubble:before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:#fff;border-left:0}
+.header h1{font-size:23px;font-weight:400;margin-top:14px;letter-spacing:1px}
+.header p{font-size:12.5px;opacity:.92;margin-top:3px}
+.main{padding:18px 14px 0;max-width:520px;margin:0 auto}
+.card{background:#fff;border:2px solid var(--line);border-radius:26px;padding:18px;margin-bottom:16px;box-shadow:0 5px 0 var(--peach)}
+.field{margin-bottom:16px}
+.field:last-of-type{margin-bottom:18px}
+.field label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px;padding-left:4px}
+.field label i{font-style:normal;color:var(--coral);margin-left:3px}
 .row{display:flex;gap:8px}
-input[type=text],input[type=tel],input[type=date]{width:100%;padding:13px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none;background:#fff;min-height:48px}
-input:focus{border-color:#c41e1e}
+input[type=text],input[type=tel],input[type=date]{
+  width:100%;padding:12px 15px;border:2px solid var(--line);border-radius:18px;font-size:17px;font-family:inherit;color:var(--ink);
+  outline:none;-webkit-appearance:none;appearance:none;background:var(--field);min-height:52px;transition:border-color .15s,box-shadow .15s;
+}
+input::placeholder{color:#cdb9b3}
+input:focus{border-color:var(--coral);box-shadow:0 0 0 4px rgba(255,107,129,.16);background:#fff}
 .upper{text-transform:uppercase}
-.chip{flex:none;padding:0 14px;min-height:48px;border:1.5px solid #e0e0e0;border-radius:10px;background:#faf8f6;font-size:15px;font-weight:600;color:#555;cursor:pointer}
-.chip:active{background:#eee}
-.submit{width:100%;padding:16px;background:#c41e1e;color:#fff;border:none;border-radius:12px;font-size:18px;font-weight:700;cursor:pointer;margin-top:4px}
-.submit:disabled{opacity:.55}
-.link-btn{display:block;width:100%;margin-top:10px;padding:12px;background:#efefef;color:#555;border:none;border-radius:10px;font-size:15px;cursor:pointer}
-.msg{display:none;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:15px;line-height:1.5}
-.msg.ok{display:block;background:#e4f8ec;color:#187a38}
-.msg.err{display:block;background:#fde8e8;color:#b01818}
-.msg.warn{display:block;background:#fff4dc;color:#8a5a00}
-.msg button{margin-top:8px;padding:9px 14px;border:none;border-radius:8px;background:#8a5a00;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
-.scan-btn{width:100%;padding:15px;background:#1a1a1a;color:#fff;border:none;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:16px}
-.scan-hint{font-size:12px;color:#999;text-align:center;margin:-8px 0 16px}
-#scanner{display:none;position:fixed;inset:0;background:#000;z-index:100;flex-direction:column}
+.chip{flex:none;padding:0 16px;min-height:52px;border:2px solid #ffc9d4;border-radius:999px;background:#ffeef2;font-size:16px;font-family:inherit;color:var(--coral-d);cursor:pointer;transition:transform .1s}
+.chip:active{transform:scale(.93)}
+
+.scan-btn{
+  width:100%;padding:16px;border:none;border-radius:22px;font-size:19px;font-family:inherit;color:#5b3a00;cursor:pointer;margin-bottom:8px;
+  background:linear-gradient(180deg,#ffe58f,#ffc94d);box-shadow:0 5px 0 #eaa92a;transition:transform .1s,box-shadow .1s;
+}
+.scan-btn:active{transform:translateY(4px);box-shadow:0 1px 0 #eaa92a}
+.scan-btn .cam{display:inline-block;animation:wiggle 4s ease-in-out infinite;transform-origin:50% 60%}
+.scan-hint{font-size:13px;color:var(--muted);text-align:center;margin:0 0 18px}
+.submit{
+  width:100%;padding:16px;border:none;border-radius:999px;font-size:20px;font-family:inherit;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#ff8197,var(--coral));box-shadow:0 5px 0 var(--coral-d);letter-spacing:2px;position:relative;transition:transform .1s,box-shadow .1s;
+}
+.submit:active{transform:translateY(4px);box-shadow:0 1px 0 var(--coral-d)}
+.submit:disabled{opacity:.6;transform:none}
+.link-btn{display:block;width:100%;margin-top:12px;padding:12px;background:transparent;color:var(--muted);border:2px dashed #ecd5cc;border-radius:999px;font-size:15px;font-family:inherit;cursor:pointer}
+.link-btn:active{background:#fff3ec}
+
+.msg{display:none;border-radius:20px;padding:13px 16px;margin-bottom:16px;font-size:16px;line-height:1.6;animation:pop .35s ease}
+.msg.ok{display:block;background:var(--mint);color:var(--mint-ink);box-shadow:0 4px 0 #b9e8cf}
+.msg.err{display:block;background:var(--rose);color:var(--rose-ink);box-shadow:0 4px 0 #ffc9d3}
+.msg.warn{display:block;background:var(--butter);color:var(--butter-ink);box-shadow:0 4px 0 #ffe29a}
+.msg button{margin-top:9px;padding:10px 18px;border:none;border-radius:999px;background:#d99a00;color:#fff;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 #a97400}
+.msg button:active{transform:translateY(2px);box-shadow:0 1px 0 #a97400}
+
+.recent-title{font-size:15px;color:var(--muted);margin:4px 6px 10px}
+.recent-item{background:#fff;border:2px solid var(--line);border-radius:18px;padding:11px 14px;margin-bottom:9px;font-size:14px;color:#6d5a5a;line-height:1.55;word-break:break-all;box-shadow:0 3px 0 var(--peach)}
+.recent-item b{color:var(--ink);font-weight:400;background:#ffeef2;padding:1px 7px;border-radius:999px}
+
+/* 掃描畫面 */
+#scanner{display:none;position:fixed;inset:0;background:#2b2226;z-index:100;flex-direction:column}
 #scanner.open{display:flex}
 #scanner .video-wrap{position:relative;flex:1;overflow:hidden}
 #scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#scanner .frame{position:absolute;left:50%;top:44%;width:68vmin;height:68vmin;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
-#scanner .tip{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 18px);text-align:center;color:#fff;font-size:16px;font-weight:600;padding:0 20px;text-shadow:0 1px 4px #000}
-#scanner .bar{padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#000;display:flex;flex-direction:column;gap:8px}
-#scanner .bar .status{color:#ddd;font-size:14px;text-align:center;min-height:20px}
-#scanner .bar button{padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:600;background:#efefef;color:#333;cursor:pointer}
-.recent-title{font-size:14px;font-weight:700;color:#555;margin:6px 2px 8px}
-.recent-item{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:7px;font-size:13px;color:#555;line-height:1.5;border-left:4px solid #22a855;word-break:break-all}
-.recent-item b{color:#222}
+#scanner .frame{position:absolute;left:50%;top:44%;width:68vmin;height:68vmin;transform:translate(-50%,-50%);border:5px solid #fff;border-radius:34px;box-shadow:0 0 0 100vmax rgba(43,34,38,.5);animation:pulse 1.6s ease-in-out infinite}
+#scanner .tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 16px);background:#fff;color:var(--ink);font-size:16px;padding:9px 18px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+#scanner .bar{padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#2b2226;display:flex;flex-direction:column;gap:10px}
+#scanner .bar .status{color:#f3dcd3;font-size:15px;text-align:center;min-height:22px}
+#scanner .bar button{padding:14px;border:none;border-radius:999px;font-size:17px;font-family:inherit;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #cdb9b3}
+#scanner .bar button:active{transform:translateY(3px);box-shadow:0 1px 0 #cdb9b3}
+
+/* 撒花 */
+.confetti{position:fixed;z-index:200;font-size:22px;pointer-events:none;animation:fly .95s ease-out forwards}
+
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes wiggle{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-14deg)}94%{transform:rotate(12deg)}97%{transform:rotate(-6deg)}}
+@keyframes pop{0%{transform:scale(.94);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{border-color:#fff}50%{border-color:#ffc2cd}}
+@keyframes fly{0%{transform:translate(0,0) scale(.6);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.confetti{display:none}}
 </style>
 </head>
 <body>
 <div class="header">
-  <h1>➕ 新增保固登記</h1>
-  <p id="target">資料會直接寫進「2026保固登記」本月分頁</p>
+  <div class="header-top">
+    <div class="mascot">🐥</div>
+    <div class="bubble" id="greet">今天也要加油喔 ✨</div>
+  </div>
+  <h1>新增保固登記</h1>
+  <p>送出後會直接記進「2026保固登記」本月分頁 📒</p>
 </div>
+
 <div class="main">
   <div id="msg" class="msg"></div>
 
   <form class="card" id="form" autocomplete="off">
-    <button type="button" class="scan-btn" id="scanBtn" onclick="openScanner()">📷 掃描標籤（自動填機型＋序號）</button>
-    <div class="scan-hint">掃不到就直接在下面手動輸入</div>
+    <button type="button" class="scan-btn" id="scanBtn" onclick="openScanner()"><span class="cam">📷</span> 掃描標籤，自動填機型＋序號</button>
+    <div class="scan-hint">掃不到也沒關係，下面可以自己打 ✍️<br>英文會自動變大寫 🔠</div>
+
     <div class="field">
-      <label>購買人 <b>*</b></label>
+      <label>👤 購買人<i>＊</i></label>
       <div class="row">
-        <input type="text" id="name" placeholder="客戶或公司名稱" autocomplete="off">
+        <input type="text" id="name" class="upper" placeholder="客戶或公司名稱" autocapitalize="characters" autocomplete="off">
         <button type="button" class="chip" onclick="setVal('name','蝦皮')">蝦皮</button>
       </div>
     </div>
     <div class="field">
-      <label>聯絡電話</label>
+      <label>📞 聯絡電話</label>
       <input type="tel" id="phone" placeholder="選填" inputmode="tel" autocomplete="off">
     </div>
     <div class="field">
-      <label>購買日期 <b>*</b></label>
+      <label>📅 購買日期<i>＊</i></label>
       <input type="date" id="date">
     </div>
     <div class="field">
-      <label>購買機型 <b>*</b></label>
+      <label>🔧 購買機型<i>＊</i></label>
       <input type="text" id="product" class="upper" placeholder="例如 M18 FHZ" autocapitalize="characters" autocomplete="off">
     </div>
     <div class="field">
-      <label>機身序號</label>
+      <label>🔢 機身序號</label>
       <input type="text" id="serial" class="upper" placeholder="例如 AF01X8004 B 00663 M2025" autocapitalize="characters" autocomplete="off">
     </div>
     <div class="field">
-      <label>金額</label>
+      <label>💰 金額</label>
       <div class="row">
-        <input type="text" id="amount" placeholder="例如 5000" inputmode="numeric" autocomplete="off">
+        <input type="text" id="amount" class="upper" placeholder="例如 5000" inputmode="numeric" autocapitalize="characters" autocomplete="off">
         <button type="button" class="chip" onclick="setVal('amount','保固')">保固</button>
       </div>
     </div>
-    <button type="submit" class="submit" id="submitBtn">送出</button>
-    <button type="button" class="link-btn" onclick="newCustomer()">換客戶（全部清空）</button>
+    <button type="submit" class="submit" id="submitBtn">送出 🚀</button>
+    <button type="button" class="link-btn" onclick="newCustomer()">🧹 換客戶（全部清空）</button>
   </form>
 
   <div id="recentBox" style="display:none">
-    <div class="recent-title">剛剛新增的</div>
+    <div class="recent-title">🧾 剛剛新增的</div>
     <div id="recent"></div>
   </div>
 </div>
@@ -105,30 +166,70 @@ input:focus{border-color:#c41e1e}
   <div class="video-wrap">
     <video id="video" playsinline muted autoplay></video>
     <div class="frame"></div>
-    <div class="tip">把標籤上的 QR 碼放進白框內</div>
+    <div class="tip">把 QR 碼放進框框裡 📷</div>
   </div>
   <div class="bar">
     <div class="status" id="scanStatus">正在開啟相機...</div>
-    <button type="button" onclick="closeScanner()">取消，改手動輸入</button>
+    <button type="button" onclick="closeScanner()">取消，我自己打 ✍️</button>
   </div>
 </div>
 
 <script src="jsQR.js"></script>
-
 <script>
 var APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbyUxgFR52w-pF6boQE2liE5doMJleN3uwvokG2k0qWPHURFLpwVsaiJw2uI7clSAWdZ6w/exec';
 var SECRET_KEY='wenchang2024';
-var sending=false, pendingForce=false;
+var sending=false;
 
 function $(id){return document.getElementById(id)}
-function setVal(id,v){$(id).value=v;$(id).focus()}
 function pad(n){return n<10?'0'+n:''+n}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function showMsg(type,html){var m=$('msg');m.className='msg '+type;m.innerHTML=html;window.scrollTo(0,0)}
 function clearMsg(){var m=$('msg');m.className='msg';m.innerHTML=''}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
+// ── 英文一律大寫（購買人、機型、序號、金額）──────────
+// 打字中自動轉大寫；注音/拼音輸入法組字中先不動，組完字再轉，避免打斷輸入
+var UPPER_IDS=['name','product','serial','amount'];
+function forceUpper(el){
+  var u=el.value.toUpperCase();
+  if(u===el.value)return;
+  var s=el.selectionStart,e=el.selectionEnd;
+  el.value=u;
+  try{el.setSelectionRange(s,e)}catch(_){}
+}
+UPPER_IDS.forEach(function(id){
+  var el=$(id);
+  el.addEventListener('input',function(ev){if(!ev.isComposing)forceUpper(el)});
+  el.addEventListener('compositionend',function(){forceUpper(el)});
+});
+function setVal(id,v){$(id).value=v;forceUpper($(id));$(id).focus()}
+
 $('date').value=todayStr();
+
+// 依時間打招呼
+(function(){
+  var h=new Date().getHours(), t;
+  if(h<11)t='早安～今天也要加油喔 ☀️';
+  else if(h<14)t='午安～記得吃飯喔 🍱';
+  else if(h<18)t='包貨辛苦囉～慢慢來 📦';
+  else t='辛苦啦～快下班囉 🌙';
+  $('greet').textContent=t;
+})();
+
+// 送出成功撒花
+function confetti(fromEl){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var r=fromEl.getBoundingClientRect(), icons=['🎉','✨','⭐','💖','🌸','🎊'];
+  for(var i=0;i<14;i++){
+    var s=document.createElement('span');s.className='confetti';s.textContent=icons[i%icons.length];
+    s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top+r.height/2)+'px';
+    s.style.setProperty('--dx',((Math.random()-.5)*300)+'px');
+    s.style.setProperty('--dy',(-80-Math.random()*220)+'px');
+    s.style.setProperty('--rot',((Math.random()-.5)*160)+'deg');
+    document.body.appendChild(s);
+    (function(el){setTimeout(function(){el.remove()},1000)})(s);
+  }
+}
 
 function newCustomer(){
   $('name').value='';$('phone').value='';$('product').value='';$('serial').value='';$('amount').value='';
@@ -139,28 +240,29 @@ function newCustomer(){
 function addRecent(r,seq){
   $('recentBox').style.display='block';
   var d=document.createElement('div');d.className='recent-item';
-  d.innerHTML='第 <b>'+esc(seq)+'</b> 筆｜<b>'+esc(r.name)+'</b>｜'+esc(r.product.toUpperCase())
-    +(r.serial?'｜'+esc(r.serial.toUpperCase()):'')+(r.amount?'｜'+esc(r.amount):'');
+  d.innerHTML='✅ 第 <b>'+esc(seq)+'</b> 筆｜<b>'+esc(r.name)+'</b>｜'+esc(r.product)
+    +(r.serial?'｜'+esc(r.serial):'')+(r.amount?'｜'+esc(r.amount):'');
   var box=$('recent');box.insertBefore(d,box.firstChild);
   while(box.children.length>8)box.removeChild(box.lastChild);
 }
 
 function send(force){
   if(sending)return;
+  UPPER_IDS.forEach(function(id){forceUpper($(id))});   // 送出前再保險轉一次大寫
   var rec={
-    name:$('name').value.trim(),
+    name:$('name').value.trim().toUpperCase(),
     phone:$('phone').value.trim(),
     date:$('date').value.replace(/-/g,''),
-    product:$('product').value.trim(),
-    serial:$('serial').value.trim(),
-    amount:$('amount').value.trim()
+    product:$('product').value.trim().toUpperCase(),
+    serial:$('serial').value.trim().toUpperCase(),
+    amount:$('amount').value.trim().toUpperCase()
   };
-  if(!rec.name){showMsg('err','請填「購買人」');$('name').focus();return}
-  if(!rec.date){showMsg('err','請選「購買日期」');return}
-  if(!rec.product){showMsg('err','請填「購買機型」');$('product').focus();return}
+  if(!rec.name){showMsg('err','😵 還沒填「購買人」喔');$('name').focus();return}
+  if(!rec.date){showMsg('err','😵 還沒選「購買日期」喔');return}
+  if(!rec.product){showMsg('err','😵 還沒填「購買機型」喔');$('product').focus();return}
 
   sending=true;
-  var btn=$('submitBtn');btn.disabled=true;btn.textContent='送出中...';
+  var btn=$('submitBtn');btn.disabled=true;btn.textContent='送出中⋯ 🚀';
   clearMsg();
   var params=new URLSearchParams({key:SECRET_KEY,action:'add',name:rec.name,phone:rec.phone,date:rec.date,
     product:rec.product,serial:rec.serial,amount:rec.amount});
@@ -170,7 +272,8 @@ function send(force){
     .then(function(res){return res.json()})
     .then(function(data){
       if(data.success){
-        showMsg('ok','✅ 已新增第 '+esc(data.seq)+' 筆（'+esc(rec.product.toUpperCase())+'）<br>同一個客戶可以直接輸入下一台');
+        showMsg('ok','🎉 登記好囉！第 '+esc(data.seq)+' 筆（'+esc(rec.product)+'）<br>同一個客戶可以直接輸入下一台～');
+        confetti($('msg'));   // 從頂端的成功訊息撒花（送出後頁面會回到最上面）
         addRecent(rec,data.seq);
         // 保留客戶、電話、日期；清掉這台的資料，方便連續輸入
         $('product').value='';$('serial').value='';$('amount').value='';
@@ -178,13 +281,13 @@ function send(force){
       }else if(data.duplicate){
         showMsg('warn','⚠️ '+esc(data.error)+'<br>如果確定要再登記一次：<br><button type="button" onclick="send(true)">仍要新增</button>');
       }else{
-        showMsg('err','沒有成功：'+esc(data.error||'未知錯誤'));
+        showMsg('err','😵 沒有成功：'+esc(data.error||'未知錯誤'));
       }
     })
     .catch(function(){
-      showMsg('err','網路不穩，這一筆可能有送出、也可能沒有。<br>請先看下面「剛剛新增的」，沒看到再按一次「送出」。');
+      showMsg('err','📶 網路不穩，這一筆可能有送出、也可能沒有。<br>請先看下面「剛剛新增的」，沒看到再按一次「送出」。');
     })
-    .then(function(){sending=false;btn.disabled=false;btn.textContent='送出'});
+    .then(function(){sending=false;btn.disabled=false;btn.textContent='送出 🚀'});
 }
 
 $('form').addEventListener('submit',function(e){e.preventDefault();send(false)});
@@ -207,7 +310,7 @@ function setScanStatus(s){$('scanStatus').textContent=s}
 function openScanner(){
   clearMsg();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    showMsg('err','這支手機的瀏覽器不能開相機，請手動輸入序號。');return;
+    showMsg('err','😵 這支手機的瀏覽器不能開相機，請手動輸入序號。');return;
   }
   $('scanner').classList.add('open');
   setScanStatus('正在開啟相機...');
@@ -216,14 +319,14 @@ function openScanner(){
       scanStream=stream;
       var v=$('video');v.srcObject=stream;
       var p=v.play();if(p&&p.catch)p.catch(function(){});
-      setScanStatus('掃描中…靠近一點、讓 QR 碼清楚');
+      setScanStatus('掃描中⋯靠近一點、讓 QR 碼清楚');
       scanTimer=setInterval(scanFrame,120);
     })
     .catch(function(err){
       closeScanner();
       var denied=err&&(err.name==='NotAllowedError'||err.name==='SecurityError');
-      showMsg('err',denied?'沒有相機權限。請在瀏覽器或手機設定允許「相機」，或先手動輸入。'
-                          :'打不開相機，請手動輸入序號。');
+      showMsg('err',denied?'📷 沒有相機權限。請在瀏覽器或手機設定允許「相機」，或先手動輸入。'
+                          :'😵 打不開相機，請手動輸入序號。');
     });
 }
 
@@ -278,7 +381,7 @@ function onScanned(text){
   if(r.product)$('product').value=r.product.toUpperCase();
   $('serial').value=r.serial.toUpperCase();
   if(r.product){
-    showMsg('ok','✅ 掃到了<br>機型：<b>'+esc(r.product.toUpperCase())+'</b><br>序號：<b>'+esc(r.serial.toUpperCase())+'</b><br>確認客戶和金額後按「送出」');
+    showMsg('ok','✨ 掃到了！<br>機型：<b>'+esc(r.product.toUpperCase())+'</b><br>序號：<b>'+esc(r.serial.toUpperCase())+'</b><br>確認客戶和金額後按「送出」');
     $('amount').focus();
   }else{
     showMsg('warn','掃到序號：<b>'+esc(r.serial.toUpperCase())+'</b><br>這張標籤沒有機型，請手動輸入「購買機型」');
