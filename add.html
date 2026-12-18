@@ -33,6 +33,17 @@ input:focus{border-color:#c41e1e}
 .msg.err{display:block;background:#fde8e8;color:#b01818}
 .msg.warn{display:block;background:#fff4dc;color:#8a5a00}
 .msg button{margin-top:8px;padding:9px 14px;border:none;border-radius:8px;background:#8a5a00;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.scan-btn{width:100%;padding:15px;background:#1a1a1a;color:#fff;border:none;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:16px}
+.scan-hint{font-size:12px;color:#999;text-align:center;margin:-8px 0 16px}
+#scanner{display:none;position:fixed;inset:0;background:#000;z-index:100;flex-direction:column}
+#scanner.open{display:flex}
+#scanner .video-wrap{position:relative;flex:1;overflow:hidden}
+#scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scanner .frame{position:absolute;left:50%;top:44%;width:68vmin;height:68vmin;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+#scanner .tip{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 18px);text-align:center;color:#fff;font-size:16px;font-weight:600;padding:0 20px;text-shadow:0 1px 4px #000}
+#scanner .bar{padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#000;display:flex;flex-direction:column;gap:8px}
+#scanner .bar .status{color:#ddd;font-size:14px;text-align:center;min-height:20px}
+#scanner .bar button{padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:600;background:#efefef;color:#333;cursor:pointer}
 .recent-title{font-size:14px;font-weight:700;color:#555;margin:6px 2px 8px}
 .recent-item{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:7px;font-size:13px;color:#555;line-height:1.5;border-left:4px solid #22a855;word-break:break-all}
 .recent-item b{color:#222}
@@ -47,6 +58,8 @@ input:focus{border-color:#c41e1e}
   <div id="msg" class="msg"></div>
 
   <form class="card" id="form" autocomplete="off">
+    <button type="button" class="scan-btn" id="scanBtn" onclick="openScanner()">📷 掃描標籤（自動填機型＋序號）</button>
+    <div class="scan-hint">掃不到就直接在下面手動輸入</div>
     <div class="field">
       <label>購買人 <b>*</b></label>
       <div class="row">
@@ -86,6 +99,21 @@ input:focus{border-color:#c41e1e}
     <div id="recent"></div>
   </div>
 </div>
+
+<!-- 掃描畫面 -->
+<div id="scanner">
+  <div class="video-wrap">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="frame"></div>
+    <div class="tip">把標籤上的 QR 碼放進白框內</div>
+  </div>
+  <div class="bar">
+    <div class="status" id="scanStatus">正在開啟相機...</div>
+    <button type="button" onclick="closeScanner()">取消，改手動輸入</button>
+  </div>
+</div>
+
+<script src="jsQR.js"></script>
 
 <script>
 var APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbyUxgFR52w-pF6boQE2liE5doMJleN3uwvokG2k0qWPHURFLpwVsaiJw2uI7clSAWdZ6w/exec';
@@ -160,6 +188,103 @@ function send(force){
 }
 
 $('form').addEventListener('submit',function(e){e.preventDefault();send(false)});
+
+// ── 掃描標籤 ─────────────────────────────────────
+// 標籤 QR 內容長這樣：「C 12 C | TZ01B2001 B 10640 D2025」＝ 機型 | 序號
+var scanStream=null, scanTimer=null, scanBusy=false;
+
+function parseLabel(text){
+  var t=String(text||'').trim();
+  var i=t.indexOf('|');
+  if(i>=0){
+    return {product:t.slice(0,i).trim(), serial:t.slice(i+1).trim()};
+  }
+  return {product:'', serial:t};          // 沒有「|」就整串當序號，機型手動補
+}
+
+function setScanStatus(s){$('scanStatus').textContent=s}
+
+function openScanner(){
+  clearMsg();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showMsg('err','這支手機的瀏覽器不能開相機，請手動輸入序號。');return;
+  }
+  $('scanner').classList.add('open');
+  setScanStatus('正在開啟相機...');
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
+    .then(function(stream){
+      scanStream=stream;
+      var v=$('video');v.srcObject=stream;
+      var p=v.play();if(p&&p.catch)p.catch(function(){});
+      setScanStatus('掃描中…靠近一點、讓 QR 碼清楚');
+      scanTimer=setInterval(scanFrame,120);
+    })
+    .catch(function(err){
+      closeScanner();
+      var denied=err&&(err.name==='NotAllowedError'||err.name==='SecurityError');
+      showMsg('err',denied?'沒有相機權限。請在瀏覽器或手機設定允許「相機」，或先手動輸入。'
+                          :'打不開相機，請手動輸入序號。');
+    });
+}
+
+function closeScanner(){
+  if(scanTimer){clearInterval(scanTimer);scanTimer=null}
+  if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null}
+  var v=$('video');v.srcObject=null;
+  $('scanner').classList.remove('open');
+}
+
+var scanCanvas=document.createElement('canvas'), scanTick=0;
+
+// 白框在影片裡對應的區域（只讀框內＋一點邊，避開雜亂背景，速度也快）
+function frameRegion(v){
+  var vr=v.getBoundingClientRect(), fr=document.querySelector('#scanner .frame').getBoundingClientRect();
+  var vw=v.videoWidth, vh=v.videoHeight;
+  var scale=Math.max(vr.width/vw, vr.height/vh);
+  var offX=(vr.width-vw*scale)/2, offY=(vr.height-vh*scale)/2;
+  var pad=fr.width*0.12;
+  var x=(fr.left-pad-vr.left-offX)/scale, y=(fr.top-pad-vr.top-offY)/scale;
+  var w=(fr.width+2*pad)/scale, h=(fr.height+2*pad)/scale;
+  x=Math.max(0,Math.floor(x)); y=Math.max(0,Math.floor(y));
+  w=Math.min(vw-x,Math.floor(w)); h=Math.min(vh-y,Math.floor(h));
+  return (w>50&&h>50)?{x:x,y:y,w:w,h:h}:{x:0,y:0,w:vw,h:vh};
+}
+
+function decodeRegion(v,reg){
+  scanCanvas.width=reg.w;scanCanvas.height=reg.h;
+  var ctx=scanCanvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(v,reg.x,reg.y,reg.w,reg.h,0,0,reg.w,reg.h);
+  var img=ctx.getImageData(0,0,reg.w,reg.h);
+  return jsQR(img.data,reg.w,reg.h,{inversionAttempts:'dontInvert'});
+}
+
+function scanFrame(){
+  var v=$('video');
+  if(scanBusy||!v.videoWidth)return;
+  scanBusy=true;
+  try{
+    scanTick++;
+    var reg=(scanTick%8===0)?{x:0,y:0,w:v.videoWidth,h:v.videoHeight}:frameRegion(v); // 每 8 次補掃一次整張畫面
+    var code=decodeRegion(v,reg);
+    if(code&&code.data)onScanned(code.data);
+  }catch(e){}
+  scanBusy=false;
+}
+
+function onScanned(text){
+  var r=parseLabel(text);
+  closeScanner();
+  if(navigator.vibrate)navigator.vibrate(120);
+  if(r.product)$('product').value=r.product.toUpperCase();
+  $('serial').value=r.serial.toUpperCase();
+  if(r.product){
+    showMsg('ok','✅ 掃到了<br>機型：<b>'+esc(r.product.toUpperCase())+'</b><br>序號：<b>'+esc(r.serial.toUpperCase())+'</b><br>確認客戶和金額後按「送出」');
+    $('amount').focus();
+  }else{
+    showMsg('warn','掃到序號：<b>'+esc(r.serial.toUpperCase())+'</b><br>這張標籤沒有機型，請手動輸入「購買機型」');
+    $('product').focus();
+  }
+}
 </script>
 </body>
 </html>
